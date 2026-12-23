@@ -382,6 +382,10 @@ class ServerM:
         return result
 
     @staticmethod
+    def sorted_by_name(servers) -> list:
+        return sorted(servers, key=lambda s: (s.get('name') or '').casefold())
+
+    @staticmethod
     def get_one(id_) -> dict | None:
         return store.get_one('servers', id_)
 

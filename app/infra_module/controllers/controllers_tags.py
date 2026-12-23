@@ -26,8 +26,10 @@ def tag_view(tag_id):
         flash('Tag not found.', 'error')
         return redirect(url_for('tags_module.tags_all'))
 
-    servers = [s for s in ServerM.get_all()
-               if tag_id in [int(t) for t in s.get('tag_ids', [])]]
+    servers = ServerM.sorted_by_name(
+        s for s in ServerM.get_all()
+        if tag_id in [int(t) for t in s.get('tag_ids', [])]
+    )
 
     return render_template('infra_module/tags/tag_view.html',
                            tag=tag, servers=servers)

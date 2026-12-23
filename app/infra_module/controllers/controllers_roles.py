@@ -28,8 +28,10 @@ def role_view(role_id):
         flash('Role not found.', 'error')
         return redirect(url_for('roles_module.roles_all'))
 
-    servers = [s for s in ServerM.get_all()
-               if role_id in [int(r) for r in s.get('role_ids', [])]]
+    servers = ServerM.sorted_by_name(
+        s for s in ServerM.get_all()
+        if role_id in [int(r) for r in s.get('role_ids', [])]
+    )
 
     return render_template('infra_module/server_roles/role_view.html',
                            role=role, servers=servers)

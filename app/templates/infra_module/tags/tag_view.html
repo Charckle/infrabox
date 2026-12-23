@@ -1,5 +1,4 @@
 {% extends "infra_module/base.html" %}
-{% from "infra_module/macros.html" import render_ips %}
 {% block nav_apps %}nav-active{% endblock %}
 
 {% block content %}
@@ -12,7 +11,7 @@
 
 <div class="row g-4">
   <div class="col-lg-8">
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card border-0 shadow-sm">
       <div class="card-header fw-semibold fs-5">
         <span class="badge fs-6" style="{{ color_badge_style(tag.get('color','6c757d'), '6c757d') }}">
           <i class="bi bi-tag me-1"></i>{{ tag['name'] }}
@@ -34,31 +33,6 @@
         </dl>
       </div>
     </div>
-
-    <div class="card border-0 shadow-sm">
-      <div class="card-header">
-        <i class="bi bi-server me-1"></i>Servers with this Tag
-        <span class="badge text-bg-secondary ms-1">{{ servers|length }}</span>
-      </div>
-      <div class="table-responsive">
-        <table class="table table-hover mb-0">
-          <thead>
-            <tr><th>Name</th><th>Status</th><th>IP</th></tr>
-          </thead>
-          <tbody>
-            {% for s in servers %}
-            <tr onclick="window.location='{{ url_for('servers_module.server_view', server_id=s['id']) }}'">
-              <td><a href="{{ url_for('servers_module.server_view', server_id=s['id']) }}" class="text-decoration-none">{{ s['name'] }}</a></td>
-              <td><span class="badge text-bg-{{ status_badge(s.get('status','active')) }}">{{ s.get('status','active')|capitalize }}</span></td>
-              <td>{{ render_ips(s.get('ip_address'), copyable=true) }}</td>
-            </tr>
-            {% else %}
-            <tr><td colspan="3" class="text-muted text-center py-3">No servers linked to this tag.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
   </div>
 
   {% if can_write %}
@@ -76,5 +50,19 @@
     </div>
   </div>
   {% endif %}
+
+  <div class="col-12">
+    <h5 class="mb-3"><i class="bi bi-server me-2"></i>Servers with this Tag
+      <span class="badge text-bg-secondary ms-1">{{ servers|length }}</span>
+    </h5>
+    {% include 'infra_module/servers/_server_table.html' %}
+  </div>
 </div>
+{% endblock %}
+
+{% block extrascripts %}
+{% include 'infra_module/servers/_server_table_js.html' %}
+<script>
+initServerTable({{ servers | tojson }}, 'No servers linked to this tag.');
+</script>
 {% endblock %}

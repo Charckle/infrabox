@@ -3,7 +3,7 @@ from flask import (Blueprint, request, render_template, flash,
 
 from app.infra_module.forms import ServerForm
 from app.infra_module.models import ServerM, ServerRoleM, ProductM, ProgramM, TagM, ServerLocationM, UserM
-from app.infra_module.other import UserRole, SERVER_STATUS_CHOICES
+from app.infra_module.other import UserRole, SERVER_STATUS_CHOICES, STATUS_COLOR
 from app.wrappers import access_required
 
 servers_module = Blueprint('servers_module', __name__, url_prefix='/servers')
@@ -68,22 +68,15 @@ def servers_all():
         'location_ids': _parse_id_list(request.args.getlist('location_id')),
         'tag_ids':      _parse_id_list(request.args.getlist('tag_id')),
     }
-    servers = sorted(ServerM.get_all(), key=lambda s: (s.get('name') or '').casefold())
-    roles = ServerRoleM.get_all()
-    products = ProductM.get_all()
-    programs = ProgramM.get_all()
-    locations = ServerLocationM.get_all()
+    servers = ServerM.sorted_by_name(ServerM.get_all())
     tags = TagM.get_all()
 
     return render_template(
         'infra_module/servers/servers_all.html',
         servers=servers,
-        roles=roles,
-        products=products,
-        programs=programs,
-        locations=locations,
         tags=tags,
         statuses=SERVER_STATUS_CHOICES,
+        status_colors=STATUS_COLOR,
         init_filters=init_filters,
     )
 

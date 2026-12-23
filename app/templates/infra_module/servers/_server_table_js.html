@@ -1,0 +1,195 @@
+{# Script for _server_table.html. Include it in the extrascripts block, then call
+   initServerTable(servers, emptyText), or renderTable(servers) to redraw. #}
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   Lookup data
+   ═══════════════════════════════════════════════════════════════════════ */
+const PRODUCTS_DATA  = {{ ProductM.get_all()        | tojson }};
+const ROLES_DATA     = {{ ServerRoleM.get_all()     | tojson }};
+const TAGS_DATA      = {{ TagM.get_all()            | tojson }};
+const PROGRAMS_DATA  = {{ ProgramM.get_all()        | tojson }};
+const LOCATIONS_DATA = {{ ServerLocationM.get_all() | tojson }};
+const SRV_URL_BASE   = {{ url_for('servers_module.server_view', server_id=0) | tojson }};
+
+let currentServers = [];
+let emptyTableText = 'No servers found.';
+
+function serverUrl(id) {
+  return SRV_URL_BASE.replace('/0/', '/' + id + '/');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Optional table columns (Location, Programs, URLs, Comments)
+   ═══════════════════════════════════════════════════════════════════════ */
+const COL_STORAGE_KEY = 'ib-server-columns';
+const columnState = { location: false, programs: false, urls: false, comments: false };
+
+function loadColumnState() {
+  try {
+    const raw = localStorage.getItem(COL_STORAGE_KEY);
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    columnState.location = !!o.location;
+    columnState.programs = !!o.programs;
+    columnState.urls = !!o.urls;
+    columnState.comments = !!o.comments;
+  } catch (_) { /* ignore corrupt storage */ }
+}
+
+function saveColumnState() {
+  localStorage.setItem(COL_STORAGE_KEY, JSON.stringify(columnState));
+}
+
+function tableColCount() {
+  return 8
+    + (columnState.location ? 1 : 0)
+    + (columnState.programs ? 1 : 0)
+    + (columnState.urls ? 1 : 0)
+    + (columnState.comments ? 1 : 0);
+}
+
+function syncColumnHeaders() {
+  document.getElementById('colThLocation').classList.toggle('d-none', !columnState.location);
+  document.getElementById('colThPrograms').classList.toggle('d-none', !columnState.programs);
+  document.getElementById('colThUrls').classList.toggle('d-none', !columnState.urls);
+  document.getElementById('colThComments').classList.toggle('d-none', !columnState.comments);
+}
+
+function setColumnToggle(key, checked) {
+  columnState[key] = checked;
+  saveColumnState();
+  syncColumnHeaders();
+  renderTable(currentServers);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Table rendering
+   ═══════════════════════════════════════════════════════════════════════ */
+function hesc(s) {
+  return String(s || '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+const STATUS_BADGE_CLS = {{ STATUS_BADGE | tojson }};
+function statusBadgeCls(s) { return STATUS_BADGE_CLS[s] || 'secondary'; }
+
+/* Readable text color for a 6-digit hex background (no leading #) */
+function hexTextColor(full) {
+  let r = 108, g = 117, b = 125;
+  if (/^[0-9a-f]{6}$/i.test(full)) {
+    r = parseInt(full.slice(0,2),16);
+    g = parseInt(full.slice(2,4),16);
+    b = parseInt(full.slice(4,6),16);
+  }
+  return (r*299+g*587+b*114)/1000 >= 128 ? '#212529' : '#fff';
+}
+
+function badgeStyle(hexColor, fallback) {
+  const h = String(hexColor || fallback || '6c757d').replace('#', '');
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padStart(6,'0').slice(0,6);
+  return `background-color:#${full};color:${hexTextColor(full)}`;
+}
+
+function renderIPs(ip_address) {
+  if (!ip_address) return '—';
+  const ips = ip_address.split(/[\n,]/).map(s => s.trim()).filter(Boolean);
+  if (!ips.length) return '—';
+  return ips.map(ip =>
+    `<code class="small ib-copyable" role="button" tabindex="0"
+           title="Click to copy IP" data-copy="${hesc(ip)}"
+           onclick="ibCopyText(this.dataset.copy,event)">${hesc(ip)}</code>`
+  ).join(', ');
+}
+
+function renderURLs(url) {
+  if (!url) return '—';
+  const urls = url.split(',').map(s => s.trim()).filter(Boolean);
+  if (!urls.length) return '—';
+  return urls.map(u =>
+    `<span class="small ib-copyable text-primary" role="button" tabindex="0"
+           title="Click to copy URL" data-copy="${hesc(u)}"
+           onclick="ibCopyText(this.dataset.copy,event)">${hesc(u)}</span>`
+  ).join(', ');
+}
+
+function renderInfoCopy(name, ip_address) {
+  const ips = (ip_address || '').split(/[\n,]/).map(s => s.trim()).filter(Boolean);
+  const line = ips.length ? `${name} ${ips.join(', ')}` : name;
+  return `<i class="bi bi-info-circle ib-copyable text-muted"
+             role="button" tabindex="0" title="Copy name and IPs"
+             data-copy="${hesc(line)}"
+             onclick="ibCopyText(this.dataset.copy,event)"></i>`;
+}
+
+function renderTable(servers) {
+  const tbody = document.getElementById('serverTbody');
+  const cols  = tableColCount();
+  if (!servers.length) {
+    tbody.innerHTML = `<tr><td colspan="${cols}" class="text-center text-muted py-5">${hesc(emptyTableText)}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = servers.map(s => {
+    const roles    = (s.role_ids    || []).map(id => ROLES_DATA.find(r => r.id === Number(id))).filter(Boolean);
+    const products = (s.product_ids || []).map(id => PRODUCTS_DATA.find(p => p.id === Number(id))).filter(Boolean);
+    const programs = (s.program_ids || []).map(id => PROGRAMS_DATA.find(p => p.id === Number(id))).filter(Boolean);
+    const tags     = (s.tag_ids     || []).map(id => TAGS_DATA.find(t => t.id === Number(id))).filter(Boolean);
+    const location = LOCATIONS_DATA.find(l => l.id === Number(s.location_id));
+    const status   = s.status || 'active';
+
+    const roleBadges    = roles.map(r =>
+      `<span class="badge me-1" style="${badgeStyle(r.color,'0d6efd')}">${hesc(r.name)}</span>`).join('');
+    const productBadges = products.map(p =>
+      `<span class="badge text-bg-light border me-1">${hesc(p.name)}</span>`).join('');
+    const programBadges = programs.map(p =>
+      `<span class="badge text-bg-light border me-1">${hesc(p.name)}</span>`).join('');
+    const tagBadges     = tags.map(t =>
+      `<span class="badge me-1" style="${badgeStyle(t.color,'6c757d')}">${hesc(t.name)}</span>`).join('');
+
+    let row = `<tr style="cursor:pointer" onclick="window.location='${serverUrl(s.id)}'">
+      <td><span class="ib-copyable fw-semibold text-primary"
+               role="button" tabindex="0" title="Click to copy name"
+               data-copy="${hesc(s.name)}"
+               onclick="ibCopyText(this.dataset.copy,event)">${hesc(s.name)}</span></td>
+      <td class="text-center">${renderInfoCopy(s.name, s.ip_address)}</td>`;
+    if (columnState.location) row += `<td class="small">${location ? hesc(location.name) : '—'}</td>`;
+    row += `<td class="small">${tagBadges || ''}</td>
+      <td><span class="badge text-capitalize text-bg-${statusBadgeCls(status)}">${hesc(status)}</span></td>
+      <td>${roleBadges || ''}</td>
+      <td>${renderIPs(s.ip_address)}</td>
+      <td class="small">${hesc(s.os) || '—'}</td>
+      <td class="small">${productBadges || ''}</td>`;
+    if (columnState.programs) row += `<td class="small">${programBadges || ''}</td>`;
+    if (columnState.urls)     row += `<td class="small">${renderURLs(s.url)}</td>`;
+    if (columnState.comments) row += `<td class="small">${hesc(s.comments) || '—'}</td>`;
+    row += '</tr>';
+    return row;
+  }).join('');
+}
+
+function initServerTable(servers, emptyText) {
+  currentServers = servers;
+  if (emptyText) emptyTableText = emptyText;
+  renderTable(currentServers);
+}
+
+/* ─── Wire up column toggles ─────────────────────────────────────────── */
+loadColumnState();
+document.getElementById('colShowLocation').checked  = columnState.location;
+document.getElementById('colShowPrograms').checked  = columnState.programs;
+document.getElementById('colShowUrls').checked      = columnState.urls;
+document.getElementById('colShowComments').checked  = columnState.comments;
+syncColumnHeaders();
+document.getElementById('colShowLocation').addEventListener('change', function() {
+  setColumnToggle('location', this.checked);
+});
+document.getElementById('colShowPrograms').addEventListener('change', function() {
+  setColumnToggle('programs', this.checked);
+});
+document.getElementById('colShowUrls').addEventListener('change', function() {
+  setColumnToggle('urls', this.checked);
+});
+document.getElementById('colShowComments').addEventListener('change', function() {
+  setColumnToggle('comments', this.checked);
+});
+</script>

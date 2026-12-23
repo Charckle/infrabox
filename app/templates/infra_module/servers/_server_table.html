@@ -1,0 +1,46 @@
+{# Server table shared by the main list and the product / program / tag / role /
+   location pages. Rows are rendered by _server_table_js.html. #}
+<div id="tableView">
+  <div id="tableColToggles" class="mb-2 small d-flex align-items-center flex-wrap gap-2">
+    <span class="text-muted">Show:</span>
+    <div class="form-check form-check-inline mb-0">
+      <input class="form-check-input" type="checkbox" id="colShowLocation">
+      <label class="form-check-label" for="colShowLocation">Location</label>
+    </div>
+    <div class="form-check form-check-inline mb-0">
+      <input class="form-check-input" type="checkbox" id="colShowPrograms">
+      <label class="form-check-label" for="colShowPrograms">Programs</label>
+    </div>
+    <div class="form-check form-check-inline mb-0">
+      <input class="form-check-input" type="checkbox" id="colShowUrls">
+      <label class="form-check-label" for="colShowUrls">URLs</label>
+    </div>
+    <div class="form-check form-check-inline mb-0">
+      <input class="form-check-input" type="checkbox" id="colShowComments">
+      <label class="form-check-label" for="colShowComments">Comments</label>
+    </div>
+  </div>
+  <div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th style="width:2rem"></th>
+            <th id="colThLocation" class="d-none">Location</th>
+            <th>Tags</th>
+            <th>Status</th>
+            <th>Roles</th>
+            <th>IP Address</th>
+            <th>OS</th>
+            <th>Products</th>
+            <th id="colThPrograms" class="d-none">Programs</th>
+            <th id="colThUrls" class="d-none">URL(s)</th>
+            <th id="colThComments" class="d-none">Comments</th>
+          </tr>
+        </thead>
+        <tbody id="serverTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>

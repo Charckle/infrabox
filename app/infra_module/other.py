@@ -37,6 +37,17 @@ STATUS_BADGE = {
     'failed':          'danger',
 }
 
+# Canvas bubble colors: the badge colors above, except that decommissioning is
+# orange so it can be told apart from staged without a label.
+STATUS_COLOR = {
+    'active':          '198754',
+    'planned':         '0dcaf0',
+    'staged':          'ffc107',
+    'offline':         '6c757d',
+    'decommissioning': 'fd7e14',
+    'failed':          'dc3545',
+}
+
 
 def status_badge(status: str) -> str:
     return STATUS_BADGE.get(status, 'secondary')

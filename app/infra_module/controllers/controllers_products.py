@@ -26,8 +26,10 @@ def product_view(product_id):
         flash('Product not found.', 'error')
         return redirect(url_for('products_module.products_all'))
 
-    servers = [s for s in ServerM.get_all()
-               if product_id in [int(p) for p in s.get('product_ids', [])]]
+    servers = ServerM.sorted_by_name(
+        s for s in ServerM.get_all()
+        if product_id in [int(p) for p in s.get('product_ids', [])]
+    )
 
     return render_template('infra_module/products/product_view.html',
                            product=product, servers=servers)

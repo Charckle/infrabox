@@ -107,7 +107,7 @@ app.register_blueprint(admin_module)
 
 # Inject helpers into every template
 from app.infra_module.models import ServerRoleM, ProductM, ProgramM, TagM, ServerLocationM, UserM, ServerM
-from app.infra_module.other import UserRole, role_label, status_badge, color_badge_style, split_ip_addresses, SERVER_STATUS_CHOICES
+from app.infra_module.other import UserRole, role_label, status_badge, color_badge_style, split_ip_addresses, SERVER_STATUS_CHOICES, STATUS_BADGE
 
 
 BANNER = r"""
@@ -146,6 +146,7 @@ def inject_globals():
         UserRole=UserRole,
         role_label=role_label,
         status_badge=status_badge,
+        STATUS_BADGE=STATUS_BADGE,
         color_badge_style=color_badge_style,
         current_user=current_user,
         favorite_servers=favorite_servers,

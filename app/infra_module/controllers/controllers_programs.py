@@ -26,8 +26,10 @@ def program_view(program_id):
         flash('Program not found.', 'error')
         return redirect(url_for('programs_module.programs_all'))
 
-    servers = [s for s in ServerM.get_all()
-               if program_id in [int(p) for p in s.get('program_ids', [])]]
+    servers = ServerM.sorted_by_name(
+        s for s in ServerM.get_all()
+        if program_id in [int(p) for p in s.get('program_ids', [])]
+    )
 
     return render_template('infra_module/programs/program_view.html',
                            program=program, servers=servers)

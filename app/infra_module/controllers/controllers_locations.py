@@ -26,8 +26,10 @@ def location_view(location_id):
         flash('Server location not found.', 'error')
         return redirect(url_for('locations_module.locations_all'))
 
-    servers = [s for s in ServerM.get_all()
-               if s.get('location_id') == location_id]
+    servers = ServerM.sorted_by_name(
+        s for s in ServerM.get_all()
+        if s.get('location_id') == location_id
+    )
 
     return render_template('infra_module/locations/location_view.html',
                            location=location, servers=servers)
